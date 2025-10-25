@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.0.1
+    platform: linux/amd64
+    hostname: zookeeper
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    restart: always
+
+# ---
+
+  kafka:
+    image: confluentinc/cp-kafka:7.0.1
+    platform: linux/amd64
+    hostname: kafka
+    container_name: kafka
+    depends_on:
+      zookeeper:
+        condition: service_started
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: 'zookeeper:2181'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    restart: always
+
+# ---
+
+  proffix-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    platform: linux/amd64
+    depends_on:
+      - kafka 
+      
+    # FÜR DEN FALL, DASS DIE .env NICHT KORREKT GELADEN WURDE:
+    env_file:
+      - .env 
+      
+    environment:
+      # --- Logging und Kafka (Referenziert die .env Werte) ---
+      LOG_LEVEL: ${LOG_LEVEL}
+      KAFKA_HOST: kafka:29092 # Hardcoded, da interner Kafka Host
+      IDENTIFIER: ${IDENTIFIER}
+      ERROR_KAFKA_TOPIC: ${ERROR_KAFKA_TOPIC}
+      LOG_KAFKA_TOPIC: ${LOG_KAFKA_TOPIC}
+
+      # --- Proffix API Zugangsdaten (Referenziert die .env Werte) ---
+      URL_PROFFIX: ${URL_PROFFIX}
+      API_USER: ${API_USER}
+      API_PASS: ${API_PASS}
+      MODULE_CHECK: ${MODULE_CHECK} # Wird nun im Code verwendet
+      PROFFIX_TEST_MODE: ${PROFFIX_TEST_MODE}
+      
+    ports:
+      - 9500:9500

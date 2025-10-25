@@ -1,0 +1,15 @@
+# Web Framework für das API Gateway
+fastapi
+uvicorn[standard]
+
+# HTTP-Client für die Kommunikation mit Proffix
+requests
+
+# Kafka Client (Wählen Sie EINE der gängigen Bibliotheken)
+# Beispiel 1: Offizieller Client von Confluent (erfordert C/C++ Compiler)
+# confluent-kafka
+# Beispiel 2: Reiner Python-Client (einfacher zu installieren)
+kafka-python
+# Wir verwenden hier 'kafka-python' für eine einfachere Docker-Installation.
+
+# Logging und System-Tools sind in der Standardbibliothek enthalten.
